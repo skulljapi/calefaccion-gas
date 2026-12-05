@@ -3,7 +3,7 @@
    Todo el cálculo se hace aquí, en el iPhone. */
 'use strict';
 {
-const VERSION = '2.0';
+const VERSION = '2.1';
 const PASO = 1800;
 const LS = {
   get(k) { try { return localStorage.getItem('cg.' + k); } catch { return null; } },
@@ -204,7 +204,7 @@ function pintarInicio(r) {
   const dHoy = r.pas.at(-1) || { h: 0, eur: 0, kwh: 0 };
   $('hoyH').textContent = horasTxt(dHoy.h);
   $('hoyE').textContent = eur(dHoy.eur);
-  $('hoyK').textContent = `${num(dHoy.kwh, 0)} kWh`;
+  $('hoyV').textContent = String(tramos(r.hoy).length);
   linea24($('hoyLinea'), r.hoy, true);
 
   // semana
