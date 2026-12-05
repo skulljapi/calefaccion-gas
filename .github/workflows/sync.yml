@@ -1,0 +1,55 @@
+name: Sincronizar caldera Netatmo
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"   # cada 2 horas (GitHub puede retrasarlo unos minutos)
+  workflow_dispatch:          # botón "Run workflow" para lanzarlo a mano
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Descargar datos de Netatmo
+        env:
+          NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
+          NETATMO_CLIENT_SECRET: ${{ secrets.NETATMO_CLIENT_SECRET }}
+          NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
+          APP_CLAVE: ${{ secrets.APP_CLAVE }}
+          NUEVO_TOKEN_EN: ${{ runner.temp }}/nuevo_token
+        run: python netatmo_sync.py
+
+      - name: Guardar el refresh token renovado
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -f "$RUNNER_TEMP/nuevo_token" ]; then
+            gh secret set NETATMO_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/nuevo_token"
+            rm "$RUNNER_TEMP/nuevo_token"
+          fi
+
+      - name: Publicar datos cifrados
+        run: |
+          git config user.name "sync-netatmo"
+          git config user.email "sync-netatmo@users.noreply.github.com"
+          git add docs/datos.enc docs/crypto.json docs/config.enc
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Datos caldera $(date -u +%Y-%m-%dT%H:%MZ)"
+          # la app puede haber guardado facturas mientras tanto
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
