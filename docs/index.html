@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Calefacción</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calefacción">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@ionic/core@8.8.20/css/ionic.bundle.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@ionic/core@8.8.20/css/palettes/dark.system.css">
+<script>window.Ionic = { config: { mode: 'ios', animated: true } };</script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ionic/core@8.8.20/dist/ionic/ionic.esm.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/ionicons@7.4.0/dist/ionicons/ionicons.esm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
+<style>
+/* Llama: naranja de la llama de la caldera; verde/ámbar/rojo solo para "cómo vas". */
+:root{
+  --ion-color-primary:#f0602b;--ion-color-primary-rgb:240,96,43;--ion-color-primary-contrast:#fff;
+  --ion-color-primary-shade:#d35426;--ion-color-primary-tint:#f27040;
+  --llama:#f0602b;--llama2:#ffb347;--ok:#34c759;--aviso:#ff9f0a;--mal:#ff3b30;
+  --tarjeta:#fff;--texto2:#6e6e73;--linea:rgba(60,60,67,.12);
+  --ion-background-color:#f2f2f7;
+}
+@media (prefers-color-scheme: dark){
+  :root{--tarjeta:#1c1c1e;--texto2:#98989f;--linea:rgba(84,84,88,.45);--ion-background-color:#000}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+body{-webkit-font-smoothing:antialiased;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+.tarj{background:var(--tarjeta);border-radius:16px;margin:0 16px 14px;padding:16px;box-shadow:0 1px 0 var(--linea)}
+.tarj h2{font-size:17px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.tarj h2 ion-icon{color:var(--llama);font-size:19px}
+.sub{color:var(--texto2);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dato b{display:block;font-size:22px;font-weight:700;letter-spacing:-.3px}
+.dato span{font-size:12px;color:var(--texto2)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.chip.ok{background:rgba(52,199,89,.15);color:#1f8f3d}.chip.aviso{background:rgba(255,159,10,.16);color:#b86e00}
+.chip.mal{background:rgba(255,59,48,.14);color:#c4271e}.chip.neutro{background:var(--linea);color:var(--texto2)}
+@media (prefers-color-scheme: dark){.chip.ok{color:#5be07f}.chip.aviso{color:#ffbe4d}.chip.mal{color:#ff6b61}}
+.fig{width:100%;height:220px}
+.fig.alta{height:300px}.fig.baja{height:150px}
+.vacio{color:var(--texto2);text-align:center;padding:24px 8px;font-size:15px}
+.banner{margin:0 16px 12px;border-radius:12px;padding:10px 14px;font-size:14px;background:rgba(240,96,43,.12);color:var(--ion-text-color)}
+ion-segment{margin:4px 16px 12px;width:auto}
+ion-list.inset{margin:0 16px 14px;border-radius:16px}
+.seccion{font-size:13px;color:var(--texto2);text-transform:none;margin:18px 32px 6px}
+</style>
+</head>
+<body>
+<ion-app>
+
+<!-- Pantalla de entrada -->
+<div id="entrada" class="ion-page" hidden>
+  <ion-content class="ion-padding" fullscreen>
+    <style>
+      #entrada .caja{max-width:380px;margin:12vh auto 0;text-align:center}
+      #entrada img{width:96px;height:96px;border-radius:22px;box-shadow:0 10px 30px rgba(240,96,43,.35)}
+      #entrada h1{font-size:30px;font-weight:700;margin:18px 0 6px}
+      #entrada p{color:var(--texto2);margin:0 0 26px;line-height:1.45}
+      #entrada ion-input{--background:var(--tarjeta);--padding-start:16px;border-radius:12px;margin-bottom:14px;text-align:left}
+      #entrada .error{color:var(--mal);min-height:20px;font-size:14px}
+    </style>
+    <div class="caja">
+      <img src="icons/icon-192.png" alt="">
+      <h1>Calefacción</h1>
+      <p>Tus datos están cifrados. Escribe la contraseña que pusiste en el secreto <b>APP_CLAVE</b> de GitHub.</p>
+      <ion-input id="clave" type="password" placeholder="Contraseña" fill="solid" autocomplete="current-password"></ion-input>
+      <div class="error" id="errorClave"></div>
+      <ion-button id="btnEntrar" expand="block" size="large">Entrar</ion-button>
+      <ion-button id="btnDemo" expand="block" fill="clear">Ver una demostración</ion-button>
+    </div>
+  </ion-content>
+</div>
+
+<ion-tabs id="tabs" hidden>
+
+  <!-- INICIO -->
+  <ion-tab tab="inicio">
+    <div class="ion-page">
+      <ion-header translucent><ion-toolbar><ion-title>Calefacción</ion-title></ion-toolbar></ion-header>
+      <ion-content fullscreen>
+        <ion-refresher slot="fixed" id="refresher"><ion-refresher-content></ion-refresher-content></ion-refresher>
+        <ion-header collapse="condense"><ion-toolbar><ion-title size="large">Calefacción</ion-title></ion-toolbar></ion-header>
+        <style>
+          .hero{display:flex;flex-direction:column;align-items:center;padding:20px 16px 18px}
+          .anillo{position:relative;width:230px;height:230px}
+          .anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
+          .anillo circle{fill:none;stroke-width:18;stroke-linecap:round}
+          .anillo .fondo{stroke:var(--linea)}
+          .anillo .prog{stroke:url(#grad);transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+          .anillo .centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+          .anillo .centro small{font-size:13px;color:var(--texto2)}
+          .anillo .centro strong{font-size:44px;font-weight:700;letter-spacing:-1.2px;line-height:1.05}
+          .hero .pie{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+          .linea24{position:relative;height:34px;border-radius:9px;overflow:hidden;display:grid;grid-template-columns:repeat(48,1fr);background:var(--linea);gap:1px}
+          .linea24 i{display:block;background:var(--llama)}
+          .linea24 .ahora{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ion-text-color);border-radius:2px}
+          .horas24{display:flex;justify-content:space-between;font-size:11px;color:var(--texto2);margin-top:5px}
+        </style>
+        <div id="bannerDemo" class="banner" hidden>Modo demostración: datos inventados. <a href="#" id="salirDemo">Salir</a></div>
+        <div id="bannerAviso" class="banner" hidden></div>
+        <div class="tarj hero">
+          <div class="anillo">
+            <svg viewBox="0 0 230 230"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#f0602b"/></linearGradient></defs>
+              <circle class="fondo" cx="115" cy="115" r="100"/><circle class="prog" id="ringProg" cx="115" cy="115" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/></svg>
+            <div class="centro"><small>Factura prevista</small><strong class="num" id="hPrev">—</strong><small id="hGastado">&nbsp;</small></div>
+          </div>
+          <div class="pie"><span class="chip neutro" id="hDias">—</span><span class="chip neutro" id="hEstado">—</span></div>
+        </div>
+
+        <div class="tarj">
+          <h2><ion-icon name="today-outline"></ion-icon>Hoy</h2>
+          <div class="grid3" style="margin-bottom:14px">
+            <div class="dato"><b class="num" id="hoyH">—</b><span>encendida</span></div>
+            <div class="dato"><b class="num" id="hoyE">—</b><span>coste estimado</span></div>
+            <div class="dato"><b class="num" id="hoyK">—</b><span>gas</span></div>
+          </div>
+          <div class="linea24" id="hoyLinea"></div>
+          <div class="horas24"><span>0 h</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+        </div>
+
+        <div class="tarj">
+          <h2><ion-icon name="swap-horizontal-outline"></ion-icon>Esta semana</h2>
+          <div class="grid2"><div class="dato"><b class="num" id="semA">—</b><span>últimos 7 días</span></div><div class="dato"><b class="num" id="semB">—</b><span>7 días anteriores</span></div></div>
+          <div class="fig baja" id="figSemana"></div>
+        </div>
+
+        <div class="tarj">
+          <h2><ion-icon name="receipt-outline"></ion-icon>Tus facturas</h2>
+          <div class="fig" id="figFacturas"></div>
+          <div class="sub" id="pieFacturas"></div>
+        </div>
+        <p class="sub" style="text-align:center;margin:4px 0 30px" id="actualizado"></p>
+      </ion-content>
+    </div>
+  </ion-tab>
+
+  <!-- HISTORIAL -->
+  <ion-tab tab="historial">
+    <div class="ion-page">
+      <ion-header translucent><ion-toolbar><ion-title>Historial</ion-title></ion-toolbar></ion-header>
+      <ion-content fullscreen>
+        <ion-header collapse="condense"><ion-toolbar><ion-title size="large">Historial</ion-title></ion-toolbar></ion-header>
+        <ion-segment id="segMedida" value="horas">
+          <ion-segment-button value="horas"><ion-label>Horas</ion-label></ion-segment-button>
+          <ion-segment-button value="eur"><ion-label>Euros</ion-label></ion-segment-button>
+          <ion-segment-button value="kwh"><ion-label>kWh</ion-label></ion-segment-button>
+        </ion-segment>
+        <div class="tarj">
+          <h2><ion-icon name="bar-chart-outline"></ion-icon>Cada día</h2>
+          <div class="sub">Toca un día para ver a qué horas se encendió. Arrastra la barra inferior para moverte en el tiempo.</div>
+          <div class="fig alta" id="figDias"></div>
+        </div>
+        <div class="tarj">
+          <h2><ion-icon name="grid-outline"></ion-icon>Cuándo se enciende</h2>
+          <div class="sub">Últimas 4 semanas. Más oscuro, más minutos encendida.</div>
+          <div class="fig" id="figMapa" style="height:420px"></div>
+        </div>
+        <div class="tarj">
+          <h2><ion-icon name="time-outline"></ion-icon>Tu día típico</h2>
+          <div class="sub">Minutos de caldera encendida por franja, media de los últimos 14 días.</div>
+          <div class="fig" id="figPerfil"></div>
+        </div>
+        <div class="tarj" id="tarjAnual">
+          <h2><ion-icon name="calendar-outline"></ion-icon>Frente al año pasado</h2>
+          <div id="anual" class="vacio"></div>
+        </div>
+        <div style="height:30px"></div>
+      </ion-content>
+    </div>
+  </ion-tab>
+
+  <!-- SIMULADOR -->
+  <ion-tab tab="simulador">
+    <div class="ion-page">
+      <ion-header translucent><ion-toolbar><ion-title>Simulador</ion-title>
+        <ion-buttons slot="end"><ion-button id="simReset">Restablecer</ion-button></ion-buttons></ion-toolbar></ion-header>
+      <ion-content fullscreen>
+        <ion-header collapse="condense"><ion-toolbar><ion-title size="large">¿Y si…?</ion-title></ion-toolbar></ion-header>
+        <style>
+          .resSim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+          .resSim .big{font-size:38px;font-weight:700;letter-spacing:-1px;line-height:1.05}
+          .control{padding:14px 16px 4px}
+          .control .cab{display:flex;justify-content:space-between;align-items:baseline;font-size:16px}
+          .control .cab b{color:var(--llama);font-size:18px}
+          .control ion-range{--bar-height:6px;--knob-size:28px;padding-top:0}
+        </style>
+        <div class="tarj">
+          <div class="resSim">
+            <div><div class="sub">Con estos cambios</div><div class="big num" id="simTotal">—</div></div>
+            <div style="text-align:right"><span class="chip neutro" id="simDif">—</span><div class="sub" style="margin-top:6px" id="simBase">&nbsp;</div></div>
+          </div>
+          <div class="fig" id="figSim" style="margin-top:8px"></div>
+          <div class="sub">Factura acumulada del periodo. Los cambios se aplican desde mañana hasta la próxima lectura.</div>
+        </div>
+        <div class="tarj" style="padding:4px 0">
+          <div class="control"><div class="cab"><span>Horas de calefacción al día</span><b class="num" id="vHoras">—</b></div>
+            <ion-range id="rHoras" min="0" max="16" step="0.5" snaps="false"></ion-range></div>
+          <div class="control"><div class="cab"><span>Temperatura del termostato</span><b class="num" id="vTemp">igual</b></div>
+            <ion-range id="rTemp" min="-3" max="2" step="0.5" value="0" ticks="true" snaps="true" active-bar-start="0"></ion-range>
+            <div class="sub" style="margin:-6px 0 8px">Regla habitual: cada grado menos ahorra en torno a un 7 % de la calefacción.</div></div>
+          <div class="control"><div class="cab"><span>Precio del gas</span><b class="num" id="vPrecio">igual</b></div>
+            <ion-range id="rPrecio" min="-30" max="50" step="5" value="0" snaps="true" active-bar-start="0"></ion-range>
+            <div class="sub" style="margin:-6px 0 8px">Por si la TUR cambia el 1 de enero.</div></div>
+        </div>
+        <div style="height:30px"></div>
+      </ion-content>
+    </div>
+  </ion-tab>
+
+  <!-- FACTURAS -->
+  <ion-tab tab="facturas">
+    <div class="ion-page">
+      <ion-header translucent><ion-toolbar><ion-title>Facturas</ion-title>
+        <ion-buttons slot="end"><ion-button id="btnAjustes" aria-label="Ajustes"><ion-icon slot="icon-only" name="settings-outline"></ion-icon></ion-button></ion-buttons></ion-toolbar></ion-header>
+      <ion-content fullscreen>
+        <ion-header collapse="condense"><ion-toolbar><ion-title size="large">Facturas</ion-title></ion-toolbar></ion-header>
+        <div class="tarj">
+          <h2><ion-icon name="analytics-outline"></ion-icon>Precisión del cálculo</h2>
+          <div class="grid2"><div class="dato"><b class="num" id="cBase">—</b><span>agua caliente y cocina</span></div>
+            <div class="dato"><b class="num" id="cFactor">—</b><span>por hora de caldera</span></div></div>
+          <p class="sub" id="cTexto" style="margin:12px 0 0;line-height:1.45"></p>
+        </div>
+        <div class="seccion">FACTURAS REALES (OPCIONAL) · desliza para borrar</div>
+        <ion-list class="inset" id="listaFacturas"></ion-list>
+        <div class="seccion">PRECIOS DE LA TARIFA (sin IVA)</div>
+        <ion-list class="inset" id="listaPrecios"></ion-list>
+        <div style="height:90px"></div>
+        <ion-fab slot="fixed" vertical="bottom" horizontal="end"><ion-fab-button id="btnNuevaFactura" aria-label="Añadir factura"><ion-icon name="add"></ion-icon></ion-fab-button></ion-fab>
+      </ion-content>
+    </div>
+  </ion-tab>
+
+  <ion-tab-bar slot="bottom" translucent>
+    <ion-tab-button tab="inicio"><ion-icon name="flame"></ion-icon><ion-label>Inicio</ion-label></ion-tab-button>
+    <ion-tab-button tab="historial"><ion-icon name="bar-chart"></ion-icon><ion-label>Historial</ion-label></ion-tab-button>
+    <ion-tab-button tab="simulador"><ion-icon name="options"></ion-icon><ion-label>Simulador</ion-label></ion-tab-button>
+    <ion-tab-button tab="facturas"><ion-icon name="receipt"></ion-icon><ion-label>Facturas</ion-label></ion-tab-button>
+  </ion-tab-bar>
+</ion-tabs>
+
+<!-- Hoja de detalle de un día -->
+<ion-modal id="hojaDia" can-dismiss="true">
+  <ion-header><ion-toolbar>
+    <ion-buttons slot="start"><ion-button id="diaAnt" aria-label="Día anterior"><ion-icon slot="icon-only" name="chevron-back"></ion-icon></ion-button></ion-buttons>
+    <ion-title id="diaTitulo">Día</ion-title>
+    <ion-buttons slot="end"><ion-button id="diaSig" aria-label="Día siguiente"><ion-icon slot="icon-only" name="chevron-forward"></ion-icon></ion-button></ion-buttons>
+  </ion-toolbar></ion-header>
+  <ion-content class="ion-padding">
+    <div class="grid3" style="margin:4px 0 16px">
+      <div class="dato"><b class="num" id="dH">—</b><span>encendida</span></div>
+      <div class="dato"><b class="num" id="dK">—</b><span>gas estimado</span></div>
+      <div class="dato"><b class="num" id="dE">—</b><span>coste</span></div>
+    </div>
+    <div class="linea24" id="dLinea" style="height:44px"></div>
+    <div class="horas24"><span>0 h</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
+    <div class="seccion" style="margin-left:4px">TRAMOS ENCENDIDA</div>
+    <ion-list id="dTramos" lines="full"></ion-list>
+    <p class="sub">Netatmo da los datos en franjas de 30 minutos: cada tramo es un periodo de franjas seguidas y los minutos que estuvo encendida dentro de él.</p>
+  </ion-content>
+</ion-modal>
+
+<!-- Factura nueva / editar -->
+<ion-modal id="hojaFactura">
+  <ion-header><ion-toolbar>
+    <ion-buttons slot="start"><ion-button id="facCancelar">Cancelar</ion-button></ion-buttons>
+    <ion-title id="facTitulo">Nueva factura</ion-title>
+    <ion-buttons slot="end"><ion-button id="facGuardar" strong="true">Guardar</ion-button></ion-buttons>
+  </ion-toolbar></ion-header>
+  <ion-content>
+    <p class="sub" style="margin:16px 20px">Copia los datos del apartado <b>"Tus últimas lecturas"</b> de la factura.</p>
+    <ion-list class="inset">
+      <ion-item><ion-input id="fDesde" type="date" label="Lectura anterior" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="fHasta" type="date" label="Lectura actual" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="fKwh" type="text" inputmode="decimal" label="Consumo (kWh)" label-placement="stacked" placeholder="247"></ion-input></ion-item>
+      <ion-item><ion-input id="fImporte" type="text" inputmode="decimal" label="Total (€)" label-placement="stacked" placeholder="35,04"></ion-input></ion-item>
+    </ion-list>
+    <p class="sub" id="fAviso" style="margin:0 20px;color:var(--mal)"></p>
+  </ion-content>
+</ion-modal>
+
+<!-- Precio nuevo -->
+<ion-modal id="hojaPrecio">
+  <ion-header><ion-toolbar>
+    <ion-buttons slot="start"><ion-button id="preCancelar">Cancelar</ion-button></ion-buttons>
+    <ion-title>Precios nuevos</ion-title>
+    <ion-buttons slot="end"><ion-button id="preGuardar" strong="true">Guardar</ion-button></ion-buttons>
+  </ion-toolbar></ion-header>
+  <ion-content>
+    <p class="sub" style="margin:16px 20px">La TUR cambia el 1 de enero, abril, julio y octubre. Copia los precios del BOE o de tu factura, sin IVA.</p>
+    <ion-list class="inset">
+      <ion-item><ion-input id="pDesde" type="date" label="En vigor desde" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="pFijo" type="text" inputmode="decimal" label="Fijo (€/mes)" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="pVar" type="text" inputmode="decimal" label="Consumo (€/kWh)" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="pIeh" type="text" inputmode="decimal" label="Imp. hidrocarb. (€/kWh)" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="pAlq" type="text" inputmode="decimal" label="Contador (€/día)" label-placement="stacked"></ion-input></ion-item>
+    </ion-list>
+  </ion-content>
+</ion-modal>
+
+<!-- Ajustes -->
+<ion-modal id="hojaAjustes">
+  <ion-header><ion-toolbar>
+    <ion-title>Ajustes</ion-title>
+    <ion-buttons slot="end"><ion-button id="ajCerrar" strong="true">Listo</ion-button></ion-buttons>
+  </ion-toolbar></ion-header>
+  <ion-content>
+    <div class="seccion">GUARDAR CAMBIOS EN GITHUB</div>
+    <ion-list class="inset">
+      <ion-item><ion-input id="aRepo" label="Repositorio" label-placement="stacked" placeholder="usuario/calefaccion-gas"></ion-input></ion-item>
+      <ion-item><ion-input id="aToken" type="password" label="Token" label-placement="stacked" placeholder="github_pat_…"></ion-input></ion-item>
+    </ion-list>
+    <p class="sub" style="margin:-6px 32px 0">Opcional. Solo hace falta si añades facturas o precios y quieres que no se pierdan si cambias de iPhone. Sin token se guardan en este iPhone.</p>
+    <div class="seccion">CALDERA Y FACTURACIÓN</div>
+    <ion-list class="inset">
+      <ion-item><ion-input id="aPot" type="text" inputmode="decimal" label="Consumo máx. (kW)" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="aCarga" type="text" inputmode="decimal" label="Carga media (0-1)" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="aBase" type="text" inputmode="decimal" label="Base (kWh/día)" label-placement="stacked"></ion-input></ion-item>
+      <ion-item><ion-input id="aDias" type="text" inputmode="numeric" label="Días por factura" label-placement="stacked"></ion-input></ion-item>
+    </ion-list>
+    <p class="sub" style="margin:-6px 32px 0">Los dos primeros solo se usan hasta que añadas una factura de invierno; el consumo base, hasta que haya una de verano con datos de Netatmo.</p>
+    <ion-list class="inset" style="margin-top:22px">
+      <ion-item button id="aActualizar" detail="false"><ion-label color="primary">Actualizar datos ahora</ion-label></ion-item>
+      <ion-item button id="aSalir" detail="false"><ion-label color="danger">Olvidar contraseña en este iPhone</ion-label></ion-item>
+    </ion-list>
+    <p class="sub" style="text-align:center" id="aVersion"></p>
+  </ion-content>
+</ion-modal>
+
+</ion-app>
+<script src="app.js" defer></script>
+</body>
+</html>

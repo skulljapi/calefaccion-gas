@@ -1,0 +1,47 @@
+{
+  "zona_horaria": "Europe/Madrid",
+  "historial_desde": "2026-07-01",
+  "caldera": {
+    "modelo": "Ferroli Domina F24 E (aprox. 2003)",
+    "consumo_gas_max_kw": 25.8,
+    "consumo_gas_min_kw": 11.5,
+    "carga_media": 0.6,
+    "factor_pcs_pci": 1.109,
+    "nota": "consumo_gas_* es el caudal térmico (PCI) del manual. carga_media es la fracción del máximo a la que trabaja de media mientras el relé está encendido: es una suposición inicial que se sustituye al calibrar con facturas."
+  },
+  "consumo_base_kwh_dia": 3.86,
+  "tarifa": {
+    "nombre": "TUR 2 - Naturgy (comercializadora de referencia)",
+    "iva": 0.21,
+    "precios": [
+      {
+        "desde": "2026-07-01",
+        "fijo_eur_mes": 8.11,
+        "variable_eur_kwh": 0.04119908,
+        "ieh_eur_kwh": 0.002016,
+        "alquiler_contador_eur_dia": 0.019068
+      },
+      {
+        "desde": "2026-10-01",
+        "fijo_eur_mes": 8.17,
+        "variable_eur_kwh": 0.05042762,
+        "ieh_eur_kwh": 0.002016,
+        "alquiler_contador_eur_dia": 0.019068
+      }
+    ]
+  },
+  "facturas": [
+    {
+      "desde": "2026-07-23",
+      "hasta": "2026-09-25",
+      "kwh": 247,
+      "importe": 35.04,
+      "nota": "verano, sin calefacción"
+    }
+  ],
+  "dias_por_factura": 63,
+  "simulador": {
+    "ahorro_por_grado": 0.07
+  },
+  "editado": "2026-12-04T00:00:00Z"
+}
